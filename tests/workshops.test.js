@@ -62,6 +62,4 @@ test("available-only filter combines with category and search", () => {
     assert.deepEqual(result.map(w => w.id), ["W101"]);
 });
 
-test("intentional CI failure demonstration", () => {
-    assert.equal(2 + 2, 5);
-});
+
