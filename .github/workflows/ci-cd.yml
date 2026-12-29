@@ -1,0 +1,125 @@
+
+name: SkillSpace CI/CD
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate HTML syntax
+        run: |
+          npx --yes prettier@3.6.2 --parser html site/index.html > /dev/null
+
+      - name: Validate CSS syntax
+        run: |
+          npx --yes prettier@3.6.2 --parser css site/styles.css > /dev/null
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check site/app.js
+          node --check site/workshops.js
+          node --check tests/workshops.test.js
+
+      - name: Validate JSON files
+        run: |
+          python3 -m json.tool site/health.json > /dev/null
+          python3 -m json.tool site/version.json > /dev/null
+
+      - name: Run automated tests
+        run: |
+          node --test tests/workshops.test.js
+
+  package:
+    name: Package Application
+    runs-on: ubuntu-latest
+    needs: validate
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create versioned deployment package
+        env:
+          RELEASE_VERSION: '1.0.0'
+          BUILD_ID: ${{ github.run_number }}-${{ github.sha }}
+        run: |
+          mkdir -p dist/stage
+
+          cp -a site/. dist/stage/
+
+          python3 - <<'PY'
+          import json
+          import os
+
+          path = "dist/stage/version.json"
+
+          with open(path, encoding="utf-8") as f:
+              data = json.load(f)
+
+          data["version"] = os.environ["RELEASE_VERSION"]
+          data["build"] = os.environ["BUILD_ID"]
+
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+              f.write("\n")
+          PY
+
+          cd dist/stage
+          zip -qr ../skillspace.zip .
+
+      - name: Verify ZIP structure
+        run: |
+          unzip -l dist/skillspace.zip
+          unzip -Z1 dist/skillspace.zip | grep -qx 'index.html'
+          unzip -p dist/skillspace.zip version.json
+
+      - name: Generate SHA256 checksum
+        run: |
+          cd dist
+          sha256sum skillspace.zip > skillspace.zip.sha256
+
+      - name: Upload deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skillspace-package
+          path: |
+            dist/skillspace.zip
+            dist/skillspace.zip.sha256
+          retention-days: 30
+
+  verify-artifact:
+    name: Download and Verify Artifact
+    runs-on: ubuntu-latest
+    needs: package
+
+    steps:
+      - name: Download exact deployment artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: skillspace-package
+          path: dist
+
+      - name: Verify SHA256 checksum
+        run: |
+          cd dist
+          sha256sum -c skillspace.zip.sha256
