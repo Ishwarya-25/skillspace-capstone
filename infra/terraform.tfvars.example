@@ -1,0 +1,16 @@
+resource_group_name = "RG-Birlasoft10"
+location            = "centralindia"
+
+project_name = "skillspace"
+environment  = "dev"
+team_name    = "birlasoft10"
+
+# Replace with trainer-approved VM SKU
+vm_size = "Standard_B2ms"
+
+admin_username = "azureuser"
+
+# Replace with trainer-approved values
+ssh_public_key      = "REPLACE_WITH_APPROVED_SSH_PUBLIC_KEY"
+allowed_ssh_cidr    = "REPLACE_WITH_APPROVED_IPV4_CIDR"
+managed_identity_id = "REPLACE_WITH_TRAINER_PROVIDED_IDENTITY_RESOURCE_ID"
