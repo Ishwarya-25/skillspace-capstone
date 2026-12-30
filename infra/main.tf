@@ -16,7 +16,7 @@ locals {
 # Virtual Network
 resource "azurerm_virtual_network" "vnet" {
   name                = "${local.name_prefix}-vnet"
-  address_space       = ["10.10.0.0/16"]
+  address_space       = var.vnet_address_space
   location            = var.location
   resource_group_name = data.azurerm_resource_group.existing.name
 
@@ -28,7 +28,7 @@ resource "azurerm_subnet" "subnet" {
   name                 = "${local.name_prefix}-subnet"
   resource_group_name  = data.azurerm_resource_group.existing.name
   virtual_network_name = azurerm_virtual_network.vnet.name
-  address_prefixes     = ["10.10.1.0/24"]
+  address_prefixes     = [var.subnet_address_prefix]
 }
 
 # Network Security Group
@@ -37,16 +37,20 @@ resource "azurerm_network_security_group" "nsg" {
   location            = var.location
   resource_group_name = data.azurerm_resource_group.existing.name
 
-  security_rule {
-    name                       = "AllowApprovedSSH"
-    priority                   = 100
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "22"
-    source_address_prefix      = var.allowed_ssh_cidr
-    destination_address_prefix = "*"
+  dynamic "security_rule" {
+    for_each = var.allowed_ssh_cidrs
+
+    content {
+      name                       = "AllowApprovedSSH${security_rule.key}"
+      priority                   = 100 + security_rule.key
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "22"
+      source_address_prefix      = security_rule.value
+      destination_address_prefix = "*"
+    }
   }
 
   tags = local.common_tags
@@ -117,6 +121,16 @@ resource "azurerm_linux_virtual_machine" "vm" {
     sku       = "server"
     version   = "latest"
   }
+
+  custom_data = base64encode(templatefile("${path.module}/../scripts/bootstrap-vm.sh.tftpl", {
+    prometheus_config_b64  = base64encode(file("${path.module}/../monitoring/prometheus.yml"))
+    alert_rules_b64        = base64encode(file("${path.module}/../monitoring/alert_rules.yml"))
+    blackbox_config_b64    = base64encode(file("${path.module}/../monitoring/blackbox.yml"))
+    datasource_b64         = base64encode(file("${path.module}/../monitoring/grafana-datasource.yml"))
+    dashboard_provider_b64 = base64encode(file("${path.module}/../monitoring/grafana-dashboard-provider.yml"))
+    dashboard_b64          = base64encode(file("${path.module}/../monitoring/skillspace-dashboard.json"))
+    release_script_b64     = base64encode(file("${path.module}/../scripts/vm-release.sh"))
+  }))
 
   identity {
     type = "UserAssigned"
