@@ -27,9 +27,3 @@ output "ssh_username" {
   description = "VM administrator username"
   value       = var.admin_username
 }
-
-output "storage_account_name" {
-  description = "Azure Storage Account name for artifacts and tfstate"
-  value       = azurerm_storage_account.skillspace_sa.name
-}
-
