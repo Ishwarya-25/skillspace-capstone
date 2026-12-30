@@ -6,11 +6,18 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 4.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
+
+  backend "azurerm" {}
 }
 
 provider "azurerm" {
   features {}
 
-  subscription_id = "44d80e79-9051-4a78-b819-ed7e1db15997"
+  subscription_id     = var.subscription_id
+  storage_use_azuread = true
 }

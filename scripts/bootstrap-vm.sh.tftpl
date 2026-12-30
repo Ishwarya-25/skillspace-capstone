@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+PROMETHEUS_CONFIG_B64='${prometheus_config_b64}'
+ALERT_RULES_B64='${alert_rules_b64}'
+BLACKBOX_CONFIG_B64='${blackbox_config_b64}'
+DATASOURCE_B64='${datasource_b64}'
+DASHBOARD_PROVIDER_B64='${dashboard_provider_b64}'
+DASHBOARD_B64='${dashboard_b64}'
+RELEASE_SCRIPT_B64='${release_script_b64}'
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y ca-certificates curl gnupg nginx unzip prometheus prometheus-node-exporter prometheus-blackbox-exporter openssl
+
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://apt.grafana.com/gpg.key | gpg --dearmor --yes -o /etc/apt/keyrings/grafana.gpg
+echo "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main" > /etc/apt/sources.list.d/grafana.list
+curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor --yes -o /etc/apt/keyrings/microsoft.gpg
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ noble main" > /etc/apt/sources.list.d/azure-cli.list
+apt-get update
+apt-get install -y grafana azure-cli
+
+install -d -m 0755 /etc/prometheus/rules /etc/blackbox_exporter /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards /var/lib/grafana/dashboards /var/www/skillspace/releases/bootstrap
+printf '%s' "$PROMETHEUS_CONFIG_B64" | base64 -d > /etc/prometheus/prometheus.yml
+printf '%s' "$ALERT_RULES_B64" | base64 -d > /etc/prometheus/rules/skillspace.yml
+printf '%s' "$BLACKBOX_CONFIG_B64" | base64 -d > /etc/blackbox_exporter/config.yml
+printf '%s' "$DATASOURCE_B64" | base64 -d > /etc/grafana/provisioning/datasources/prometheus.yml
+printf '%s' "$DASHBOARD_PROVIDER_B64" | base64 -d > /etc/grafana/provisioning/dashboards/skillspace.yml
+printf '%s' "$DASHBOARD_B64" | base64 -d > /var/lib/grafana/dashboards/skillspace.json
+printf '%s' "$RELEASE_SCRIPT_B64" | base64 -d > /usr/local/sbin/skillspace-release
+chmod 0750 /usr/local/sbin/skillspace-release
+
+cat > /etc/nginx/sites-available/default <<'NGINX'
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    root /var/www/skillspace/current;
+    index index.html;
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+NGINX
+printf '<!doctype html><title>SkillSpace</title><p>Release not deployed yet.</p>\n' > /var/www/skillspace/releases/bootstrap/index.html
+printf '{"status":"ok"}\n' > /var/www/skillspace/releases/bootstrap/health.json
+printf '{"version":"0.0.0","build":"bootstrap"}\n' > /var/www/skillspace/releases/bootstrap/version.json
+ln -s /var/www/skillspace/releases/bootstrap /var/www/skillspace/current
+chown -R www-data:www-data /var/www/skillspace
+
+sed -i '/^\[server\]/a http_addr = 127.0.0.1' /etc/grafana/grafana.ini
+systemctl daemon-reload
+systemctl enable --now nginx prometheus prometheus-node-exporter prometheus-blackbox-exporter grafana-server
+systemctl restart prometheus prometheus-blackbox-exporter grafana-server nginx
+
+for attempt in $(seq 1 30); do
+    if systemctl is-active --quiet grafana-server; then
+        break
+    fi
+    sleep 2
+done
+
+GRAFANA_PASSWORD="$(openssl rand -base64 30)"
+grafana-cli admin reset-admin-password "$GRAFANA_PASSWORD"
+install -m 0600 /dev/null /root/skillspace-grafana-admin-password
+printf '%s\n' "$GRAFANA_PASSWORD" > /root/skillspace-grafana-admin-password
+unset GRAFANA_PASSWORD
+
+apt-get clean
+rm -rf /var/lib/apt/lists/*

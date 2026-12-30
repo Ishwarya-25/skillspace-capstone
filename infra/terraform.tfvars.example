@@ -1,16 +1,12 @@
+# Pre-filled from your environment
+subscription_id     = "44d80e79-9051-4a78-b819-ed7e1db15997"
 resource_group_name = "RG-Birlasoft10"
-location            = "centralindia"
+allowed_ssh_cidrs   = ["103.178.166.150/32"]
+managed_identity_id = "/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft10/providers/Microsoft.ManagedIdentity/userAssignedIdentities/skillspace_id"
 
-project_name = "skillspace"
-environment  = "dev"
-team_name    = "birlasoft10"
-
-# Replace with trainer-approved VM SKU
-vm_size = "Standard_B2ms"
-
-admin_username = "azureuser"
-
-# Replace with trainer-approved values
-ssh_public_key      = "REPLACE_WITH_APPROVED_SSH_PUBLIC_KEY"
-allowed_ssh_cidr    = "REPLACE_WITH_APPROVED_IPV4_CIDR"
-managed_identity_id = "REPLACE_WITH_TRAINER_PROVIDED_IDENTITY_RESOURCE_ID"
+# Update these 4 values for your deployment
+location              = "centralindia"       # e.g., "centralindia" or "eastus" (check RG-Birlasoft10's region)
+subnet_address_prefix = "10.40.1.0/24"              # Must fit inside vnet_address_space ("10.40.0.0/16")
+team_name             = "Birlasoft10"          # e.g., "team-alpha"
+vm_size               = "Standard_B2ls_v2"        # e.g., "Standard_B2s" or "Standard_D2s_v3"
+ssh_public_key        = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCo8AmmoPOlrw97gwno8oVy1/zpDrNW9Z7Vb81oHcEDM5dsDVpJbDzcIEL/8BJogQoIDXtcNwWx1MJ58D2NfFwHWLfgxVT7b1+9ul9UgHhu+6azkVi7YDVX/oYtrzL7EjtTnfD9M/oXUQaVbFdQ7i8gvR3A/hwNBPoLHXgbgwp7UbiFg8emdeFRTOeeSe1eYv2ADdR4anKmAENAhORIqqbpxNhUOnqG1stI05kEK0rs+6O3CW8PUE7AMcm3TFJgrnQnuUAtrt29uA/wWfXbjOaNiuT/qo6I5C2Dcb+q3J62paFEyiA4mm4mQO4/7VbrNfwfjSqk5KV6RmmAiJ3KOGSIutAsTF+LW7Zjn/JgZEZjRgwQhJ3+VclEZqGrZTAi/b8jGS758Liy2nGZTR0WAaRqpuy94/lLOcGVs3qppin0wA+FOLnIUJShPcpM/1vlJ8SNcwrwmjAVAByIN7W0N5Pi89RfX7+im/ni9e3WvyZuRRB65hlQxPa96+ddia9FMlAa8GsIF6iiNl7MOFftWxEUbqbXdutklzNxjdS7aOXnAet0Vs91IuBXJCbTGWmbUV5Tc9vjeiOEfZxxxDOnpWaBkYp12sVET7Xnkdpof6ilDvB24KWN4i96261ASg9NrHY+gPHVpTRg3Gw2iaRDtyBeRqSbMznr0L1qBpiTuO9Eyw== root@WD103178166150platinumcloudGFoAjVzLan"

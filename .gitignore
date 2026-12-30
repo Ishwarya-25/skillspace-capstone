@@ -3,7 +3,10 @@
 *.tfstate.*
 *.tfvars
 *.tfplan
+*.tfbackend
 node_modules/
 .env
 *.pem
 *.key
+tfplan
+infra/state/
