@@ -62,7 +62,7 @@ for attempt in $(seq 1 30); do
 done
 
 GRAFANA_PASSWORD="$(openssl rand -base64 30)"
-grafana-cli admin reset-admin-password "$GRAFANA_PASSWORD"
+grafana cli --homepath /usr/share/grafana admin reset-admin-password "$GRAFANA_PASSWORD"
 install -m 0600 /dev/null /root/skillspace-grafana-admin-password
 printf '%s\n' "$GRAFANA_PASSWORD" > /root/skillspace-grafana-admin-password
 unset GRAFANA_PASSWORD
