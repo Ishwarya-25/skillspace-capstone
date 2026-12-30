@@ -33,12 +33,3 @@ output "storage_account_name" {
   value       = azurerm_storage_account.skillspace_sa.name
 }
 
-output "artifacts_container_name" {
-  description = "Blob container for release ZIP artifacts"
-  value       = azurerm_storage_container.artifacts.name
-}
-
-output "tfstate_container_name" {
-  description = "Blob container for Terraform remote state"
-  value       = azurerm_storage_container.tfstate.name
-}
