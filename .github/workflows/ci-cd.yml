@@ -429,6 +429,29 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || '44d80e79-9051-4a78-b819-ed7e1db15997' }}
 
+      - name: Seed retained v1.0.0 artifact from Run #1 if missing in Blob Storage
+        if: inputs.release_version == '1.0.0' && inputs.build_id == '1-fa3ac02c292660f45d4f3dd126235547016e8064'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: skillspace-package
+          run-id: 52468631190
+          github-token: ${{ github.token }}
+          path: dist-v1
+
+      - name: Upload verified v1.0.0 artifact to immutable Blob Storage
+        if: inputs.release_version == '1.0.0' && inputs.build_id == '1-fa3ac02c292660f45d4f3dd126235547016e8064'
+        run: |
+          cd dist-v1
+          sha256sum -c skillspace.zip.sha256
+          grep -Fq "56afd9d7677931a053e51bb5352c9fd759b30e8ca78d1a3e52168cc700cd9754" skillspace.zip.sha256
+          for artifact_file in skillspace.zip skillspace.zip.sha256; do
+            remote_name="$RELEASE_VERSION/$BUILD_ID/$artifact_file"
+            exists="$(az storage blob exists --auth-mode login --account-name "$ARTIFACT_STORAGE_ACCOUNT" --container-name "$ARTIFACT_STORAGE_CONTAINER" --name "$remote_name" --query exists --output tsv 2>/dev/null || true)"
+            if [[ "$exists" != true ]]; then
+              az storage blob upload --auth-mode login --account-name "$ARTIFACT_STORAGE_ACCOUNT" --container-name "$ARTIFACT_STORAGE_CONTAINER" --name "$remote_name" --file "$artifact_file" --overwrite false --output none
+            fi
+          done
+
       - name: Restore exact retained artifact and verify
         run: |
           case "$RELEASE_VERSION" in
