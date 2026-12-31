@@ -460,7 +460,7 @@ jobs:
           case "$BUILD_ID" in
             *[!A-Za-z0-9._-]*|'') echo "Invalid build ID" >&2; exit 2 ;;
           esac
-          remote_script="RELEASE_VERSION=$RELEASE_VERSION BUILD_ID=$BUILD_ID STORAGE_ACCOUNT=$ARTIFACT_STORAGE_ACCOUNT STORAGE_CONTAINER=$ARTIFACT_STORAGE_CONTAINER VM_IDENTITY_CLIENT_ID=$VM_MANAGED_IDENTITY_CLIENT_ID /usr/local/sbin/skillspace-release ${{ inputs.operation }}"
+          remote_script="RELEASE_VERSION=$RELEASE_VERSION BUILD_ID=$BUILD_ID STORAGE_ACCOUNT=$ARTIFACT_STORAGE_ACCOUNT STORAGE_CONTAINER=$ARTIFACT_STORAGE_CONTAINER VM_IDENTITY_CLIENT_ID=$VM_MANAGED_IDENTITY_CLIENT_ID /usr/local/sbin/skillspace-release $([ "${{ inputs.operation }}" = "redeploy" ] && echo deploy || echo rollback)"
           result="$(az vm run-command invoke --subscription "$AZURE_SUBSCRIPTION_ID" --resource-group "$AZURE_RESOURCE_GROUP" --name "$VM_NAME" --command-id RunShellScript --scripts "$remote_script" --query 'value[0].message' --output tsv)"
           printf '%s\n' "$result" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -Fq "SKILLSPACE_RESULT=success version=$RELEASE_VERSION build=$BUILD_ID" <<< "$result"
