@@ -82,6 +82,9 @@ ssh -N -L 8080:127.0.0.1:80 -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 <appro
 
 Then visit `http://localhost:8080/` and `http://localhost:3000/`. Keep Grafana/Prometheus/node/blackbox ports out of public NSG rules. Observe baseline and post-release metrics for at least five minutes when feasible; annotate v1/v2 runs and capture Azure Monitor VM CPU/Activity Log evidence separately.
 
-## Trainer inputs still required
+## Verified lab deployment & recovery summary
 
-The principal ID originally supplied for the VM identity was resolved to its full ARM resource ID for `managed_identity_id`; its client ID is configured for VM-side login. Before a cloud run, populate the workflow variables above and confirm the trainer-provisioned state/artifact containers and role scopes. No Azure resource has been applied by local validation.
+- **Resource Group & VM:** `RG-Birlasoft10` / `Skillspace-Birlasoft10-training-vm` (`20.207.207.44`, private app/monitoring ports exposed only via SSH tunnel).
+- **Retained `v1.0.0` Artifact:** Build `1-fa3ac02c292660f45d4f3dd126235547016e8064` (SHA-256: `56afd9d7677931a053e51bb5352c9fd759b30e8ca78d1a3e52168cc700cd9754`), verified via rollback in [Run #16](https://github.com/52914091404) (`1m 00s` job execution / `2m 36s` end-to-end with approval).
+- **Live `v2.0.0` Release:** Build `19-1-a89320417b52fc1d475d7091dc4c56ca4d02861a`, verified in [Run #19](https://github.com/52916632262).
+- **Evidence & Verification Summary:** See [`evidence/README.md`](evidence/README.md).

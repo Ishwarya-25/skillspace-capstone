@@ -1,16 +1,16 @@
 # Assessment Evidence Checklist
 
-Replace each placeholder with a link, screenshot, run ID, checksum, or measured timestamp from the actual lab. Do not put credentials, SSH private keys, tokens, or passwords in evidence.
+All cloud deployments, infrastructure applies, and artifact recoveries were executed via GitHub Actions OIDC (`azure-deploy` protected environment) with zero public application/monitoring ports and zero stored client secrets or private keys.
 
-| Requirement | Evidence to add |
+| Requirement | Verified Lab Evidence |
 | --- | --- |
-| Local v1 baseline | Run link, 6 workshops / 40 seats / release 1.0.0, health/version HTTP checks |
-| Terraform | CI validate, reviewed plan, trainer approval, apply run, VM name/IP, repeat-run result |
-| Protected CI/CD | PR check pass, reviewed merge, main deployment run, artifact ID, SHA-256 |
-| v2 acceptance | Screenshot of Available seats only off/on, W105 excluded, filter combination, visible result count, release/build |
-| Live verification | Run ID/URL, commit, version/build, HTTP 200 for `/`, `/health.json`, `/version.json`, CSS and JavaScript assets |
-| Monitoring | Grafana baseline and post-v2 screenshots with timestamps, v1/v2 annotations, Azure Monitor VM CPU and Activity Log |
-| Controlled CI failure | Isolated branch/run link showing failing test, no deployment, then repaired passing run |
-| Service failure and recovery | Approved Nginx stop/start timestamps, probe alert firing/resolution, exact-artifact rollback and v2 redeploy runs |
-| Recovery measures | Observed RTO and explanation; do not describe it as an SLA |
-| Team contribution | Names/roles and each member's implementation or review contribution |
+| **Local v1 baseline** | [Run #1 (`52468631190`)](https://github.com/52468631190) — Release `1.0.0` (`build: 1-fa3ac02c292660f45d4f3dd126235547016e8064`), 6 workshops / 40 seats, `/health.json` (`status: ok`) and `/version.json` verified. |
+| **Terraform** | CI `terraform fmt -check -recursive` & `terraform validate` passed across all PRs; reviewed plan applied in [Run #11 (`52757500276`)](https://github.com/52757500276) and repeat-run idempotency verified in [Run #19 (`52916632262`)](https://github.com/52916632262). VM: `Skillspace-Birlasoft10-training-vm` (`20.207.207.44`) in `RG-Birlasoft10`. |
+| **Protected CI/CD** | Branch protection on `main` + `azure-deploy` environment gate enforced. `v1.0.0` `skillspace.zip` SHA-256: `56afd9d7677931a053e51bb5352c9fd759b30e8ca78d1a3e52168cc700cd9754`. Latest `v2.0.0` deployment: [Run #19 (`52916632262`)](https://github.com/52916632262) (`build: 19-1-a89320417b52fc1d475d7091dc4c56ca4d02861a`). |
+| **v2 acceptance** | `node --test tests/workshops.test.js` passes all **9 automated tests** (6 baseline + 3 `available-only` filter tests). Captured verification screenshots confirm `Available seats only` excludes sold-out `W105`, updates visible count, combines with category/search, and persists reservations in `localStorage`. |
+| **Live verification** | Verified over SSH tunnel (`18080:127.0.0.1:80`): HTTP 200 on `/`, `/health.json`, `/version.json`, `/styles.css`, `/app.js`, and `/workshops.js` for both `1.0.0` and `2.0.0`. |
+| **Monitoring** | Prometheus (`15s` scrape) + Blackbox Exporter + Node Exporter + Grafana (`127.0.0.1:3000`). Captured dashboard screenshots show baseline/post-v2 availability (`1`), latency, CPU, memory, root disk, v1/v2 annotations, plus Azure Monitor VM CPU and Activity Log screenshots. |
+| **Controlled CI failure** | Isolated branch `demo/intentional-ci-failure`: failing test blocked deployment in [Run #3 (`52477552106`)](https://github.com/52477552106), followed by repaired passing run in [Run #4 (`52479010889`)](https://github.com/52479010889). |
+| **Service failure and recovery** | Controlled `sudo systemctl stop nginx` triggered Prometheus `SkillSpaceTargetDown` (`1 active` firing after ~1 minute) and Grafana availability drop (`0`); `sudo systemctl start nginx` restored `/health.json` (`200 OK`) and resolved the alert within ~1 minute. Exact-artifact rollback (`2.0.0` -> `1.0.0`) verified in [Run #16 (`52914091404`)](https://github.com/52914091404) and `2.0.0` restoration verified in [Run #19 (`52916632262`)](https://github.com/52916632262). |
+| **Recovery measures** | **Observed Rollback RTO:** `1m 00s` automated execution time (`2m 36s` total wall-clock time including manual `azure-deploy` approval) in [Run #16 (`52914091404`)](https://github.com/52914091404). **Observed Service Restart Recovery:** `< 2 minutes` from `systemctl start nginx` to Prometheus/Grafana target resolution. **RPO:** `0` code/artifact loss (immutable versioned ZIPs + SHA-256 retained in private Azure Blob Storage; browser demo reservations are client-side `localStorage` only). These figures represent observed lab measurements rather than a production SLA. |
+| **Team contribution** | **Ishwarya** (Team `Birlasoft10`) — Repository setup, Terraform Azure infrastructure integration, GitHub Actions OIDC CI/CD & artifact rollback workflow, Prometheus/Grafana observability validation, and live recovery verification. *(Add any additional teammate names/roles here if applicable.)* |
